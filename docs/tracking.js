@@ -47,7 +47,10 @@ export function createTracking(video, onPose, onStatus) {
       )
         return fail("Camera unavailable here");
       deadline(12000, "Camera setup timed out");
-      if (!(await fetch("/ready")).ok)
+      if (
+        ["localhost", "127.0.0.1"].includes(location.hostname) &&
+        !(await fetch("/ready")).ok
+      )
         return fail("Run npm ci and npm run setup:camera first");
       if (!active()) return;
       report("Waiting for permission");
@@ -75,7 +78,7 @@ export function createTracking(video, onPose, onStatus) {
       const worker = (s.worker = new Worker(
         new URL("./tracker-worker.js", import.meta.url),
       ));
-      deadline(45000, "Model timed out");
+      deadline(90000, "Model timed out");
       worker.onerror = () => fail("Tracking unavailable");
       worker.onmessageerror = worker.onerror;
       worker.onmessage = ({ data }) => {

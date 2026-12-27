@@ -84,8 +84,3 @@ export function validFace(face) {
     face.span >= 1
   );
 }
-export function eyes(pose, stereo) {
-  return stereo
-    ? [-0.0315, 0.0315].map((offset) => ({ ...pose, x: pose.x + offset }))
-    : [pose];
-}

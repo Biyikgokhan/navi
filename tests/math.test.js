@@ -4,16 +4,18 @@ import {
   calibrate,
   fromFace,
   project,
-  eyes,
   frustum,
   validFace,
 } from "../docs/spatial-math.js";
 import { HeadMotionFilter, smoothHeadPose } from "../docs/head-motion.js";
 const origin = { x: 0, y: 0, z: 0.4 };
 const close = (x, y) => assert.ok(Math.abs(x - y) < 1e-8);
-test("screen plane is fixed for both eyes and changing distance", () => {
+test("screen plane is fixed for moving viewpoints and changing distance", () => {
   for (const z of [0.18, 0.4, 0.85])
-    for (const eye of eyes({ x: 0.07, y: -0.03, z }, true)) {
+    for (const eye of [
+      { x: 0.07, y: -0.03, z },
+      { x: -0.12, y: 0.01, z },
+    ]) {
       const p = project({ x: -0.14, y: 0.02, z: 0 }, eye);
       close(p.x, -0.14);
       close(p.y, 0.02);
@@ -21,18 +23,6 @@ test("screen plane is fixed for both eyes and changing distance", () => {
       close((f.left * z) / 0.005 + eye.x, -0.16);
       close((f.top * z) / 0.005 + eye.y, 0.1);
     }
-});
-test("parallel stereo has opposite disparity in front and behind", () => {
-  assert.equal(eyes(origin, false).length, 1);
-  const [a, b] = eyes(origin, true);
-  close(b.x - a.x, 0.063);
-  for (const z of [-0.1, 0.02]) {
-    const p = { x: 0.025, y: 0.06, z },
-      l = project(p, a),
-      r = project(p, b);
-    close(l.y, r.y);
-    assert.equal(Math.sign(l.x - r.x), Math.sign(z));
-  }
 });
 test("reject invalid landmarks before calibration", () => {
   assert.equal(validFace({ u: 0, v: NaN, span: 50 }), false);

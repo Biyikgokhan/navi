@@ -58,21 +58,112 @@ try {
   await page.waitForTimeout(300);
   assert.notEqual(await transform(), before);
   await click("Stop demo");
-  await click("Stereo");
-  assert.equal(await page.locator(".view").count(), 2);
-  const positions = await page
-    .locator(".layers")
-    .evaluateAll((nodes) => nodes.map((n) => n.style.transform));
-  assert.notEqual(...positions);
-  await click("Stereo");
+  await click("Center");
+  await click("Freeze");
+  const bounds = async (id) => page.locator("." + id).boundingBox();
+  const windowZ = async (id) =>
+    page.locator("[data-id=" + id + "] .bar small").textContent();
+  const layout = async () =>
+    Promise.all(
+      ["gallery", "notes", "layers"].map(async (id) => [
+        await bounds(id),
+        await windowZ(id),
+      ]),
+    );
+  await page.waitForTimeout(100);
+  const saved = await layout();
   await click("Notes");
-  await page.getByRole("textbox").fill("A temporary thought");
-  await click("Layers");
-  await page.getByRole("slider").fill("54");
+  assert.deepEqual(await layout(), saved);
+  await click("Front");
+  await page.waitForTimeout(100);
+  assert.equal(await windowZ("notes"), "Z 120");
+  assert.deepEqual(await bounds("gallery"), saved[0][0]);
+  await click("Undo");
+  await page.waitForTimeout(100);
+  assert.deepEqual(await layout(), saved);
   await click("Gallery");
+  const move = async (selector, dx, dy) => {
+    const box = await page.locator(selector).boundingBox();
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(130);
+  };
+  await move(".gallery .bar", -62, 53);
+  const a = await bounds("gallery");
+  assert.ok(
+    Math.abs(a.x - saved[0][0].x + 62) < 2 &&
+      Math.abs(a.y - saved[0][0].y - 53) < 2,
+  );
+  assert.deepEqual(await bounds("notes"), saved[1][0]);
+  await move(".gallery .grip", 45, 24);
+  assert.ok((await bounds("gallery")).width > a.width + 40);
+  await page.getByRole("slider", { name: "Window depth" }).fill("-490");
+  assert.equal(await windowZ("gallery"), "Z -490");
+  await page
+    .getByRole("combobox", { name: "Layer", exact: true })
+    .selectOption("focus");
+  assert.equal(await windowZ("gallery"), "Z 100");
+  await click("Minimize Gallery");
+  assert.equal(await bounds("gallery"), null);
+  await click("Gallery");
+  await click("Overview");
+  await click("Overview");
+  await click("Notes");
+  await click("Front");
+  await page
+    .getByRole("textbox", { name: "Temporary notes" })
+    .fill("Private scratchpad");
+  await click("New note");
+  await click("Close Note 1");
+  await click("Gallery");
+  await click("Front");
   await click("Next landscape");
   await status("Blue Hour");
+  await click("Settings");
   await click("Glass");
+  await click("Save layout");
+  await click("Close");
+  const storage = await page.evaluate(() => JSON.stringify(localStorage));
+  assert.ok(!storage.includes("Private scratchpad"));
+  const command = async (t) => {
+    await click("Agent");
+    await page.locator("#command").fill(t);
+    await click("Send");
+  };
+  await command("Masaüstüne açıl");
+  await button("Restore room").waitFor();
+  await command("odayı geri getir");
+  await button("Open view").waitFor();
+  await command("notları öne getir");
+  assert.equal(await windowZ("notes"), "Z 220");
+  await command("not al: Kar manzarası");
+  assert.equal(
+    await page.locator("[data-id=note-1] textarea").inputValue(),
+    "Kar manzarası",
+  );
+  await click("Undo");
+  assert.ok(await page.locator("[data-id=note-1]").isHidden());
+  await page.evaluate(() => {
+    window.SpeechRecognition = class {
+      start() {
+        this.onresult({ results: [[{ transcript: "masaüstüne açıl" }]] });
+        this.onend();
+      }
+      abort() {}
+    };
+  });
+  await click("Agent");
+  await page.locator("#instant").check();
+  await click("Dictate");
+  await click("Restore room");
+  await click("Resume");
+  console.log(
+    "PASS independent select, XY drag, resize, Z, undo, layers, windows, layout privacy and commands",
+  );
   await click("How to use Navi");
   await click("Close");
   assert.equal(await page.evaluate(() => window.calls), 0);
@@ -97,7 +188,7 @@ try {
     await page.evaluate(() => !document.querySelector("video").srcObject),
   );
   console.log(
-    "PASS desktop, keyboard, no implicit capture, denial, late grant, stereo, controls",
+    "PASS desktop, keyboard, no implicit capture, denial, late grant, controls",
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
   await status("Motion frozen");

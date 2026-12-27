@@ -6,6 +6,9 @@ const files = new Map(
   [
     "index.html",
     "desktop.js",
+    "agent.js",
+    "model.js",
+    "alpine.png",
     "style.css",
     "landscape.js",
     "tracking.js",
@@ -24,6 +27,7 @@ for (const variant of ["internal", "nosimd_internal", "module_internal"])
   }
 files.set("/models/face_landmarker.task", ".local/face_landmarker.task");
 const types = {
+  png: "image/png",
   js: "text/javascript",
   mjs: "text/javascript",
   css: "text/css",
@@ -35,11 +39,11 @@ export function serve(port = 4173) {
     const path = req.url.split("?")[0];
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; img-src 'self' data:",
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; form-action 'none'; img-src 'self' data:",
     );
     res.setHeader(
       "Permissions-Policy",
-      "camera=(self), microphone=(), geolocation=()",
+      "camera=(self), microphone=(self), geolocation=()",
     );
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "no-store");

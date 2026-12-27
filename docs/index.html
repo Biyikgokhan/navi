@@ -26,19 +26,24 @@
           <path d="M16 10 22 6V18L16 14Z" /></svg
         ><span>Start camera</span>
       </button>
+      <button id="settings" aria-label="Settings">⚙</button>
       <button id="help" aria-label="How to use Navi">?</button>
     </header>
     <main aria-label="Spatial workspace">
       <div class="view">
+        <img class="mountain" src="alpine.png" alt="" draggable="false" />
         <canvas class="room" aria-hidden="true"></canvas>
-        <section class="window gallery" aria-label="Landscape gallery">
-          <div class="bar"><span>01 / Gallery</span><small>Focus</small></div>
+        <section
+          class="window gallery"
+          data-id="gallery"
+          aria-label="Landscape gallery"
+        >
           <canvas
             class="art"
             width="1500"
             height="840"
             role="img"
-            aria-label="Illustrated mountain lake at sunrise"
+            aria-label="Illustrated mountain lake"
           ></canvas>
           <div class="caption">
             <div>
@@ -48,86 +53,216 @@
             <button class="next" aria-label="Next landscape">→</button>
           </div>
         </section>
-        <section class="window notes" aria-label="Notes">
-          <div class="bar"><span>02 / Notes</span><small>Work</small></div>
+        <section class="window notes" data-id="notes" aria-label="Notes">
           <h2>Field notes</h2>
           <textarea spellcheck="false" aria-label="Temporary notes">
-Move sideways. Watch the windows move against the grid.
+Drag my title bar anywhere. Scroll over it to move me in depth.
 
-Select a window to bring it closer.</textarea
+Try “open view” in Agent.</textarea
           >
           <small>Clears on reload</small>
         </section>
-        <section class="window layers" aria-label="Depth layers">
-          <div class="bar"><span>03 / Layers</span><small>Archive</small></div>
+        <section
+          class="window layers"
+          data-id="layers"
+          aria-label="Depth layers"
+        >
           <div class="stack" aria-hidden="true"><i></i><i></i><i></i></div>
-          <h2>Room depth</h2>
+          <div id="order"></div>
           <label
-            >Flat
+            >Room
             <input
               aria-label="Room depth"
               type="range"
-              min="0"
-              max="100"
-              value="78"
-            />
-            Deep</label
-          >
+              min="50"
+              max="180"
+              value="100"
+              id="roomDepth"
+          /></label>
+        </section>
+        <section
+          class="window browser"
+          data-id="browser"
+          aria-label="Browser"
+          hidden
+        >
+          <form id="navigate">
+            <input
+              type="url"
+              aria-label="Website address"
+              placeholder="https://"
+              required
+            /><button>Go</button
+            ><a id="external" target="_blank" rel="noopener noreferrer" hidden
+              >Open tab ↗</a
+            >
+          </form>
+          <p>Some sites block embedding. Open them in a new tab.</p>
+          <iframe
+            title="Website preview"
+            sandbox="allow-scripts allow-forms"
+            referrerpolicy="no-referrer"
+            allow="camera 'none'; microphone 'none'; geolocation 'none'"
+          ></iframe>
         </section>
       </div>
     </main>
     <footer>
-      <div id="hint">Move your pointer or use the arrow keys</div>
-      <nav aria-label="Workspace controls">
-        <button id="demo" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 3 21 12 6 21Z" /></svg
-          ><span>Play demo</span>
-        </button>
-        <button id="center">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="7" />
-            <path d="M12 1V8M12 16V23M1 12H8M16 12H23" /></svg
-          >Center
-        </button>
-        <button id="stereo" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="1" y="5" width="22" height="14" rx="4" />
-            <circle cx="7" cy="12" r="2.5" />
-            <circle cx="17" cy="12" r="2.5" /></svg
-          >Stereo
-        </button>
-        <button id="skin" aria-pressed="false">Glass</button>
+      <div id="hint" role="status"></div>
+      <nav id="inspector" aria-label="Selected window">
+        <b id="selection"></b
+        ><button id="back" title="Send backward">Back</button>
+        <input
+          id="depth"
+          aria-label="Window depth"
+          type="range"
+          min="-700"
+          max="220"
+        /><button id="front">Front</button>
+        <select id="layer" aria-label="Layer">
+          <option value="focus">Focus</option>
+          <option value="work">Work</option>
+          <option value="archive">Archive</option>
+        </select>
+        <button id="head" aria-pressed="false">Head move</button>
+      </nav>
+      <nav id="dock" aria-label="Workspace controls">
+        <button id="open" aria-pressed="false">Open view</button>
+        <button id="agent">Agent</button>
+        <button id="overview" aria-pressed="false">Overview</button>
+        <button id="undo">Undo</button>
+        <button id="demo" aria-pressed="false"><span>Play demo</span></button>
+        <button id="center">Center</button>
         <button id="pause" aria-pressed="false">Freeze</button>
       </nav>
-      <nav class="switch" aria-label="Bring window to focus">
-        <button aria-pressed="true">Gallery</button
-        ><button aria-pressed="false">Notes</button
-        ><button aria-pressed="false">Layers</button>
-      </nav>
+      <nav class="switch" aria-label="Select window"></nav>
     </footer>
-    <dialog>
+    <dialog id="guide">
       <h2>Inside Navi</h2>
       <p>
-        Move your pointer, swipe on the room or use the arrow keys. Play demo
-        moves the viewpoint for you. Center resets it. Freeze stops motion and
-        camera capture.
+        Drag any title bar. Drag its lower right corner to resize. Selecting a
+        window keeps its depth. Scroll on its title bar, use the Z slider, or
+        choose Focus, Work or Archive. The dock restores hidden windows.
       </p>
       <p>
-        Choose Gallery, Notes or Layers to move that window into focus. Adjust
-        depth in Layers. Notes stay in this tab until reload.
+        Arrow keys move the selected window. Page Up and Page Down adjust depth.
+        Use Overview to find windows, H to pick up or drop a window with your
+        head and Ctrl/⌘ Z to undo.
       </p>
       <p>
-        Stereo draws separate left and right views for a parallel side-by-side
-        viewer. The regular view uses a single moving viewpoint. Both use
-        approximate screen dimensions.
+        Move over the room for parallax. Start camera uses video only. Center
+        recalibrates. With your face visible choose Head move, lean in to pull a
+        window closer and choose Drop to leave it there. Escape cancels and
+        stops the camera.
       </p>
       <p>
-        Start camera asks for video only. Face tracking runs here on your
-        device. Stop camera, Escape or leaving the tab ends capture. Center
-        recalibrates while tracking.
+        Open view clears the room. Restore room returns your layout. Notes live
+        only in this tab. Save layout in Settings stores positions on this
+        device.
       </p>
+      <a
+        href="https://github.com/Biyikgokhan/navi"
+        target="_blank"
+        rel="noreferrer"
+        >View on GitHub ↗</a
+      >
       <form method="dialog"><button>Close</button></form>
+    </dialog>
+    <dialog id="preferences">
+      <h2>Settings</h2>
+      <div class="row">
+        <button id="skin" aria-pressed="false">Glass</button
+        ><button id="save">Save layout</button
+        ><button id="reset">Reset layout</button>
+      </div>
+      <p id="saved" role="status">Only layout is saved on this device.</p>
+      <h3>Agent connection</h3>
+      <label
+        >Provider<select id="provider">
+          <option value="builtin">Built-in commands</option>
+          <option value="local">Local · OpenAI compatible</option>
+          <option value="ollama">Ollama</option>
+          <option value="chat">OpenAI compatible API</option>
+          <option value="custom">Custom JSON agent</option>
+        </select></label
+      >
+      <form id="config" method="dialog" autocomplete="off" hidden>
+        <label
+          >Endpoint<input type="url" id="endpoint" autocomplete="off"
+        /></label>
+        <label id="modelField"
+          >Model<input id="model" autocomplete="off" placeholder="Model name"
+        /></label>
+        <label
+          >API key<input
+            type="password"
+            id="key"
+            autocomplete="off"
+            placeholder="Optional · this tab only"
+        /></label>
+        <p>
+          Use a trusted CORS-enabled endpoint. Only submitted commands and
+          layout are sent. Credentials stay in memory and go directly to your
+          endpoint. Use a scoped key or a local gateway. Never enter a shared
+          server secret.
+        </p>
+      </form>
+      <label
+        >Voice<select id="language">
+          <option value="tr-TR">Türkçe</option>
+          <option value="en-US">English</option>
+        </select></label
+      >
+      <p id="configStatus" role="status"></p>
+      <div class="row">
+        <button id="connect">Apply settings</button
+        ><button id="disconnect">Disconnect</button
+        ><button data-dismiss>Close</button>
+      </div>
+    </dialog>
+    <dialog id="assistant">
+      <h2>Agent</h2>
+      <p id="providerName"></p>
+      <p>
+        Try “masaüstüne açıl”, “odayı geri getir”, “notları öne getir”, “gallery
+        left” or “not al: dağ manzarası”.
+      </p>
+      <form id="ask">
+        <label
+          >Command<input
+            id="command"
+            autocomplete="off"
+            required
+            maxlength="1600"
+            autofocus
+        /></label>
+        <div class="row">
+          <button>Send</button><button type="button" id="speak">Dictate</button
+          ><button type="button" id="configure">Settings</button
+          ><button type="button" data-dismiss>Close</button>
+        </div>
+      </form>
+      <label id="instantLabel"
+        ><input type="checkbox" id="instant" /> Run spoken built-in commands
+        immediately</label
+      >
+      <p id="answer" role="status"></p>
+      <p>
+        Dictation uses your browser’s speech service, which may send audio to
+        its provider. External agents always require Send.
+      </p>
+    </dialog>
+    <dialog id="cameraInfo">
+      <h2>Head tracking</h2>
+      <p>
+        Download the tracking runtime from jsDelivr and the face model from
+        Google, then process video in this tab. Frames and face positions stay
+        on your device. No microphone is needed. Stop camera, Escape or leaving
+        the tab ends capture.
+      </p>
+      <div class="row">
+        <button id="allow">Continue</button><button data-dismiss>Cancel</button>
+      </div>
     </dialog>
     <video muted playsinline hidden></video>
   </body>

@@ -1,23 +1,77 @@
 # Navi
 
-A spatial desktop for a regular screen. Move sideways and watch the notes slip behind the gallery. Try the same motion with a pointer, the arrow keys or an optional webcam.
+A spatial desktop for a regular screen. Arrange windows in depth, look around them with a webcam, or open the room onto a snowy mountain.
 
-**[Open the camera-free demo](https://biyikgokhan.github.io/navi/)** · [Watch 10 seconds](media/navi.mp4) · [How we built it with Codex](BUILDING.md)
+**[Try Navi](https://biyikgokhan.github.io/navi/)** · [Watch 10 seconds](media/navi.mp4) · [Building with Codex](BUILDING.md)
 
-[![Navi showing an illustrated mountain lake, a notes window and a depth control in a perspective grid](media/first-light.png)](https://biyikgokhan.github.io/navi/)
+[![Navi's gallery, notes and depth controls](media/first-light.png)](https://biyikgokhan.github.io/navi/)
 
-## Try it
+## Start with the room
 
-1. Pick **Play demo** for a simulated viewpoint. Stop it to take control.
-2. Move your pointer, drag across the room on touch, or use the arrow keys. Choose **Notes** and type something. Notes disappear when you reload.
-3. Choose **Layers**, set depth to Flat, then Deep. Switch back to **Gallery** and compare how the windows move. Use the arrow inside Gallery to switch landscapes.
-4. **Stereo** draws a left and a right view side by side. **Glass** changes the skin. **Freeze** stops motion and capture. Reduced-motion preferences start the room frozen.
+Drag any title bar. Scroll over it to change that window's depth. Select another window and the others stay put. Try **Open view** to clear the walls and see the original alpine panorama. **Restore room** brings the layout back.
 
-The public demo runs as static files and never requests a camera. The desktop is a browser experiment with three small windows. This edition leaves out the original private services, agent tools and remote browser.
+| Control | What it does |
+| --- | --- |
+| Back, Front, Z slider | Change only the selected window's depth. Higher Z is closer. |
+| Focus, Work, Archive | Jump to Z +100, −220 or −520. |
+| Corner grip, arrow keys, Page Up / Down | Resize, move, or adjust depth. |
+| Overview | Find overlapping windows without replacing your layout. |
+| Dock, + | Select or reopen a window, or add a note. Up to 12 windows. |
+| Undo, Ctrl/⌘ Z | Undo a layout change or a batch of agent actions. |
+| Settings | Choose Glass, save layout on this device, reset, or connect an agent. |
+| Play demo, Freeze | Simulate a moving viewpoint, or stop motion and camera capture. |
+
+Notes and addresses are temporary. Saving stores geometry and window state in this browser. Browser opens HTTPS sites in a sandboxed frame. Sites that block embedding can be opened in a new tab. No remote browser account is required.
+
+## Look around or pick up a window
+
+The camera is off on arrival. Move over the background, swipe, or try **Play demo** without permissions. Reduced-motion preferences start Navi frozen.
+
+1. Choose **Start camera** and look at the screen. The first usable face sets the origin. **Center** recalibrates.
+2. Move slightly left and right. A single head-coupled view projects the room and windows from your estimated position. There is no split screen or headset requirement.
+3. Select a window, then press **H** or choose **Head move**. Move sideways or vertically to place it. Lean in to bring it forward. Press **H** or **Drop** to release.
+4. Escape cancels a held move and stops capture. Stop camera, Freeze, Play demo and leaving the tab also release the camera.
+
+The hosted demo downloads a pinned MediaPipe runtime from jsDelivr and a model from Google only when you opt into tracking. Both hosts receive ordinary download requests. Navi checks file digests before use. Video and landmark processing stay in a browser worker. The model estimates distance from eye separation using a nominal 63 mm span and a 40 cm starting distance. These defaults are approximate.
+
+## Talk to Navi
+
+Open **Agent**. Built-in commands work without a key or an AI service. Try `masaüstüne açıl`, `odayı geri getir`, `notları öne getir`, `not al: dağ manzarası`, `gallery left` or `depth -300`.
+
+**Dictate** uses the browser's speech service. It may transmit audio to its provider. Choose Turkish or English in Settings. Review the transcript and press Send, or opt into immediate execution for built-in commands. External agent requests always require Send.
+
+### Bring your own agent
+
+In **Settings → Agent connection**, choose a protocol, enter the full endpoint and model if applicable, then **Apply settings**. A local model must already be running.
+
+| Adapter | Example endpoint |
+| --- | --- |
+| Local OpenAI-compatible server | `http://127.0.0.1:1234/v1/chat/completions` |
+| Ollama | `http://127.0.0.1:11434/api/chat` |
+| OpenAI-compatible API | A trusted HTTPS chat completions endpoint |
+| Custom JSON | Your own HTTPS or loopback POST handler |
+
+Use a trusted endpoint that permits browser requests from the exact Navi origin. If a browser blocks a hosted page from reaching your local agent, run Navi locally. No API key is bundled. Prefer a local gateway for long-lived keys. An optional bearer key lives in tab memory, goes directly to your endpoint, and is cleared on disconnect or reload.
+
+The custom adapter sends `{command, desktop}` with window IDs, geometry, visibility, room state and selection. It excludes note contents, website addresses, frames and face coordinates. Anything you type into the command field is part of the request. Chat adapters also include a short instruction describing the action format.
+
+Example response to bring Notes forward and move it left
+
+```json
+{
+  "actions": [
+    {"action":"front","target":"notes"},
+    {"action":"move_x","target":"notes","value":-440}
+  ],
+  "reply":"Notes moved left."
+}
+```
+
+See [the action model](docs/model.js) and [adapters](docs/agent.js). Up to 20 bounded actions run together. They can change layout and write or append plain text to notes. They cannot execute scripts, navigate to URLs, activate devices or change credentials. Use Undo to reverse a batch.
 
 ## Run locally
 
-Use Node.js 22 or later. The basic desktop needs no package download.
+Use Node.js 22 or later. The basic desktop has no installation step.
 
 ```sh
 git clone https://github.com/Biyikgokhan/navi.git
@@ -25,46 +79,27 @@ cd navi
 npm start
 ```
 
-Open [127.0.0.1:4173](http://127.0.0.1:4173). The server listens on loopback only. Use Ctrl+C to stop it.
-
-### Optional head tracking
-
-From the same directory, install the vision runtime and download the pinned model, then start the server. If the server is already running, just run the first two commands in a second terminal.
+Open [127.0.0.1:4173](http://127.0.0.1:4173). The server listens on loopback only. For optional local tracking, run these commands in a second terminal from the project root.
 
 ```sh
 npm ci --omit=dev --ignore-scripts
 npm run setup:camera
-npm start
 ```
 
-The installer contacts npm and Google. It checks the model digest before writing it to `.local/`. The model and WebAssembly binaries stay out of Git. See [third-party components](THIRD_PARTY.md).
+The installer retrieves the runtime from npm and the pinned model from Google. The local server serves them from disk. [Third-party components](THIRD_PARTY.md)
 
-Use a recent Chromium browser. Choose **Start camera**, allow video, then look straight ahead. The first usable face sets the origin. **Center** recalibrates without requesting permission. If permission is denied, the room stays usable. On slow hardware the first model load can take a few seconds.
-
-- Video frames go to a local worker. The application requests no audio and saves no frames, landmarks or notes.
-- **Stop camera**, Escape, Freeze, playing the demo, leaving the tab or navigating away ends the session. Returning requires a new explicit start.
-- A browser permission prompt can outlive cancellation. If a late grant arrives, Navi immediately stops that stream.
-
-## What creates the depth?
-
-The default view uses **head-coupled perspective** when tracking is on. One estimated viewpoint controls a screen-fixed projection. Pointer and demo inputs feed the same renderer. Windows are flat planes at different depths. The landscape itself is a single procedural illustration.
-
-**Stereo** uses two parallel viewpoints separated by a nominal 63 mm. The left image is for the left eye. Use a compatible parallel side-by-side viewer to separate them. The toolbar stays outside the stereo pair and the right copy is display-only. This is an experimental preview. It assumes a 32 cm virtual screen width per view and a 40 cm initial distance. It has no optical calibration, lens correction or headset integration.
-
-## Check the implementation
+## Test
 
 ```sh
-npm test
 npm ci --ignore-scripts
 npx playwright install chromium
 npm run setup:camera
+npm test
 npm run test:browser
 ```
 
-The Node tests cover projection, binocular disparity, calibration and smoothing. The Playwright suite uses fake video devices, injected lifecycle events and a real local model when installed. Without the model it checks the setup message and skips inference. Set `CHROME_CHANNEL=chrome` to use an installed Chrome browser.
-
-The release was checked with headless Chrome and synthetic input. Physical webcam tracking, face accuracy, stereo viewing comfort and real mobile devices remain unverified.
+Set `CHROME_CHANNEL=chrome` to use installed Chrome. The browser suite uses synthetic video, mock speech recognition, simulated moving landmarks and a loopback agent. Without the downloaded model it skips real model inference. Webcam comfort, live speech recognition, physical touchscreens and third-party AI services need separate verification.
 
 ## License
 
-[MIT](LICENSE) for Navi by Gökhan Bıyık. Optional dependencies and the separately downloaded model retain their own terms.
+[MIT](LICENSE) · Gökhan Bıyık. This public edition omits private agent infrastructure, accounts, deployment credentials and remote desktop services.
