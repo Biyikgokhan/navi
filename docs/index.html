@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Navi — Spatial desktop</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="desktop.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 44 38" width="40" height="36" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M1 34 12 4h8l10 17 6-17h7L32 34h-7L15 17 9 34Z"
+          /></svg
+        >Navi
+      </div>
+      <div class="eyebrow">Spatial desktop</div>
+      <div id="status" role="status">Camera off</div>
+      <button id="camera">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="5" width="14" height="14" rx="3" />
+          <path d="M16 10 22 6V18L16 14Z" /></svg
+        ><span>Start camera</span>
+      </button>
+      <button id="help" aria-label="How to use Navi">?</button>
+    </header>
+    <main aria-label="Spatial workspace">
+      <div class="view">
+        <canvas class="room" aria-hidden="true"></canvas>
+        <section class="window gallery" aria-label="Landscape gallery">
+          <div class="bar"><span>01 / Gallery</span><small>Focus</small></div>
+          <canvas
+            class="art"
+            width="1500"
+            height="840"
+            role="img"
+            aria-label="Illustrated mountain lake at sunrise"
+          ></canvas>
+          <div class="caption">
+            <div>
+              <span class="eyebrow">Alpine studies</span>
+              <h1>First Light</h1>
+            </div>
+            <button class="next" aria-label="Next landscape">→</button>
+          </div>
+        </section>
+        <section class="window notes" aria-label="Notes">
+          <div class="bar"><span>02 / Notes</span><small>Work</small></div>
+          <h2>Field notes</h2>
+          <textarea spellcheck="false" aria-label="Temporary notes">
+Move sideways. Watch the windows move against the grid.
+
+Select a window to bring it closer.</textarea
+          >
+          <small>Clears on reload</small>
+        </section>
+        <section class="window layers" aria-label="Depth layers">
+          <div class="bar"><span>03 / Layers</span><small>Archive</small></div>
+          <div class="stack" aria-hidden="true"><i></i><i></i><i></i></div>
+          <h2>Room depth</h2>
+          <label
+            >Flat
+            <input
+              aria-label="Room depth"
+              type="range"
+              min="0"
+              max="100"
+              value="78"
+            />
+            Deep</label
+          >
+        </section>
+      </div>
+    </main>
+    <footer>
+      <div id="hint">Move your pointer or use the arrow keys</div>
+      <nav aria-label="Workspace controls">
+        <button id="demo" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 3 21 12 6 21Z" /></svg
+          ><span>Play demo</span>
+        </button>
+        <button id="center">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="7" />
+            <path d="M12 1V8M12 16V23M1 12H8M16 12H23" /></svg
+          >Center
+        </button>
+        <button id="stereo" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="1" y="5" width="22" height="14" rx="4" />
+            <circle cx="7" cy="12" r="2.5" />
+            <circle cx="17" cy="12" r="2.5" /></svg
+          >Stereo
+        </button>
+        <button id="skin" aria-pressed="false">Glass</button>
+        <button id="pause" aria-pressed="false">Freeze</button>
+      </nav>
+      <nav class="switch" aria-label="Bring window to focus">
+        <button aria-pressed="true">Gallery</button
+        ><button aria-pressed="false">Notes</button
+        ><button aria-pressed="false">Layers</button>
+      </nav>
+    </footer>
+    <dialog>
+      <h2>Inside Navi</h2>
+      <p>
+        Move your pointer, swipe on the room or use the arrow keys. Play demo
+        moves the viewpoint for you. Center resets it. Freeze stops motion and
+        camera capture.
+      </p>
+      <p>
+        Choose Gallery, Notes or Layers to move that window into focus. Adjust
+        depth in Layers. Notes stay in this tab until reload.
+      </p>
+      <p>
+        Stereo draws separate left and right views for a parallel side-by-side
+        viewer. The regular view uses a single moving viewpoint. Both use
+        approximate screen dimensions.
+      </p>
+      <p>
+        Start camera asks for video only. Face tracking runs here on your
+        device. Stop camera, Escape or leaving the tab ends capture. Center
+        recalibrates while tracking.
+      </p>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
+    <video muted playsinline hidden></video>
+  </body>
+</html>
